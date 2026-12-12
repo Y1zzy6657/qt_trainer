@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <!-- 让手机按自己的屏幕宽度排版，而不是假装成一块 980px 宽的桌面屏幕 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QT Trainer</title>
+  <meta name="description" content="Quant trader 面试训练：心算、概率题库、做市游戏，成绩曲线存在本地。">
+  <!-- 标签页上的小图标，直接把一小段 SVG 写在地址里，省一个文件 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c6b4e'/%3E%3Ctext x='16' y='23' font-size='20' font-family='Menlo,monospace' font-weight='700' text-anchor='middle' fill='white'%3E%C3%97%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="#arith">QT Trainer</a>
+    <!-- 地址里 # 后面的部分（hash）决定显示哪个模块，见 js/app.js -->
+    <nav class="site-nav" aria-label="模块">
+      <a class="nav-item" href="#arith" data-view="arith">心算</a>
+      <a class="nav-item" href="#quiz" data-view="quiz">概率题</a>
+      <a class="nav-item" href="#mm" data-view="mm">做市</a>
+      <a class="nav-item" href="#stats" data-view="stats">统计</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 四个模块写在同一页里，任何时刻只显示一个（带 hidden 属性的不显示）。
+         每个模块里又分几个"屏幕"，同样一次只显示一个。 -->
+
+    <!-- ================= 心算 ================= -->
+    <div id="view-arith" class="view" hidden>
+
+      <section id="screen-start" class="screen">
+        <p class="eyebrow">心算</p>
+        <h1 id="arith-title">120 秒，<br>能答对几道？</h1>
+
+        <div class="option-row">
+          <div id="arith-mode" class="segmented" role="group" aria-label="模式">
+            <button type="button" data-value="zetamac">模式 A · Zetamac</button>
+            <button type="button" data-value="optiver">模式 B · Optiver</button>
+          </div>
+          <div id="optiver-variant" class="segmented segmented-small" role="group" aria-label="题型" hidden>
+            <button type="button" data-value="choice">四选一</button>
+            <button type="button" data-value="input">填空</button>
+          </div>
+        </div>
+
+        <ul id="rules-zetamac" class="rules">
+          <li><span class="rule-op">+</span><span><strong>加法</strong><small>2–100 加 2–100</small></span></li>
+          <li><span class="rule-op">−</span><span><strong>减法</strong><small>加法倒过来问</small></span></li>
+          <li><span class="rule-op">×</span><span><strong>乘法</strong><small>2–12 乘 2–100</small></span></li>
+          <li><span class="rule-op">÷</span><span><strong>除法</strong><small>乘法倒过来问，一定整除</small></span></li>
+        </ul>
+        <ul id="rules-optiver" class="rules" hidden>
+          <li><span class="rule-op">#</span><span><strong>整数</strong><small>三位数加减、两位数乘法、除法</small></span></li>
+          <li><span class="rule-op">.</span><span><strong>小数</strong><small>如 0.6 × 0.35、5.7 ÷ 0.05</small></span></li>
+          <li><span class="rule-op">⁄</span><span><strong>分数</strong><small>如 2/3 − 3/8、3/4 × 1/4</small></span></li>
+          <li><span class="rule-op">%</span><span><strong>百分数</strong><small>如 15% × 80</small></span></li>
+        </ul>
+
+        <p id="arith-note" class="note">答对自动跳到下一题，不用按回车。</p>
+
+        <div class="actions">
+          <button id="start-button" class="button-primary" type="button">开始 <kbd>Enter</kbd></button>
+          <label id="hint-label" class="toggle">
+            <input id="hint-toggle" type="checkbox" checked>
+            <span>打错时标红提示</span>
+          </label>
+        </div>
+
+        <!-- 有存档时由 js 填上"已练几局、最高分、上一局" -->
+        <p id="history-line" class="note history-line" hidden></p>
+
+        <!-- 成绩曲线：有存档时才显示，<svg> 里面的图形由 js/chart.js 生成 -->
+        <div id="chart-block" class="chart-block" hidden>
+          <div class="chart-head">
+            <h2 id="chart-title">成绩曲线</h2>
+            <p class="chart-legend">
+              <span class="legend-dot"></span>当日平均分
+              <span class="legend-line"></span>7 日均线
+            </p>
+          </div>
+          <div id="chart-box" class="chart-box">
+            <svg id="score-chart" class="chart" role="img" aria-label="心算成绩曲线"></svg>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-play" class="screen" hidden>
+        <div class="hud">
+          <div class="hud-item">
+            <span class="hud-label">剩余</span>
+            <span id="time-left" class="hud-value">120</span>
+            <span class="hud-unit">秒</span>
+          </div>
+          <div id="progress-item" class="hud-item" hidden>
+            <span class="hud-label">进度</span>
+            <span id="progress" class="hud-value hud-value-small">1 / 80</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">得分</span>
+            <span id="score" class="hud-value">0</span>
+          </div>
+        </div>
+        <div class="timebar"><div id="timebar-fill" class="timebar-fill"></div></div>
+
+        <div id="question-row" class="question-row">
+          <span id="question" class="question"></span>
+          <span class="equals">=</span>
+          <!-- inputmode="decimal" 让手机弹出带小数点的数字键盘；autocomplete="off" 不让浏览器弹历史记录 -->
+          <input id="answer" class="answer" type="text" inputmode="decimal"
+                 autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="答案">
+          <span id="answer-blank" class="answer-blank" hidden>?</span>
+        </div>
+
+        <!-- 模式 B 四选一时显示的四个选项，按钮由 js 生成 -->
+        <div id="choice-grid" class="choice-grid" hidden></div>
+
+        <p class="play-footer">
+          <span id="play-hint"></span>
+          <button id="quit-button" class="button-link" type="button">放弃本局</button> <kbd>Esc</kbd>
+        </p>
+      </section>
+
+      <section id="screen-result" class="screen" hidden>
+        <p id="result-eyebrow" class="eyebrow">时间到</p>
+
+        <div class="final-row">
+          <p class="final">
+            <span id="final-score" class="final-score">0</span>
+            <span id="final-unit" class="final-unit">分</span>
+            <span id="new-best" class="badge" hidden>新纪录</span>
+          </p>
+          <div class="final-actions">
+            <button id="again-button" class="button-primary" type="button">再来一局 <kbd>Enter</kbd></button>
+            <span class="note"><button id="home-button" class="button-link" type="button">回首页看曲线</button> <kbd>Esc</kbd></span>
+          </div>
+        </div>
+        <p id="save-note" class="note save-note"></p>
+
+        <dl class="stats">
+          <div><dt>平均每题</dt><dd id="stat-avg">—</dd></div>
+          <div><dt>最快</dt><dd id="stat-fast">—</dd></div>
+          <div><dt>最慢</dt><dd id="stat-slow">—</dd></div>
+        </dl>
+
+        <!-- 这一块的内容由 js 根据成绩生成；一题都没答时整块隐藏 -->
+        <div id="detail-block">
+          <h2>按题型</h2>
+          <div id="op-stats" class="op-stats"></div>
+
+          <div id="wrong-block" hidden>
+            <h2>错题</h2>
+            <ol id="wrong-list" class="slowest-list"></ol>
+          </div>
+
+          <h2>最慢的几道</h2>
+          <ol id="slowest-list" class="slowest-list"></ol>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 概率题 ================= -->
+    <div id="view-quiz" class="view" hidden>
+
+      <section id="quiz-home" class="screen">
+        <p class="eyebrow">概率 · 期望 · 组合 · 条件概率 · 博弈 · 估算</p>
+        <h1>每天 5 道，<br>错题按间隔重复。</h1>
+
+        <dl class="stats quiz-overview">
+          <div><dt>今天到期</dt><dd id="quiz-due">—</dd></div>
+          <div><dt>做过的题</dt><dd id="quiz-seen">—</dd></div>
+          <div><dt>总正确率</dt><dd id="quiz-accuracy">—</dd></div>
+        </dl>
+
+        <div class="actions">
+          <button id="quiz-start" class="button-primary" type="button" disabled>开始今天的 5 道 <kbd>Enter</kbd></button>
+          <span id="quiz-start-note" class="note">正在加载题库……</span>
+        </div>
+
+        <div class="block">
+          <h2>各标签正确率</h2>
+          <div id="quiz-tags" class="tag-stats"></div>
+          <p class="note small">正确率越低的标签，新题被抽到的概率越高。复习规则：答错 1 天后再出，再错当天再出，答对就把间隔翻倍（1、2、4、8 天……）。</p>
+        </div>
+
+        <div id="quiz-chart-slot"></div>
+      </section>
+
+      <section id="quiz-play" class="screen" hidden>
+        <div class="quiz-top">
+          <span id="quiz-progress" class="quiz-progress">第 1 / 5 题</span>
+          <span id="quiz-meta" class="chips"></span>
+        </div>
+        <p id="quiz-question" class="quiz-question"></p>
+
+        <div id="quiz-answer-area">
+          <form id="quiz-form" class="quiz-input-row">
+            <input id="quiz-input" class="quiz-input" type="text" inputmode="decimal" autocomplete="off"
+                   spellcheck="false" placeholder="0.25、1/4、25% 都行" aria-label="你的答案">
+            <button class="button-primary" type="submit">提交 <kbd>Enter</kbd></button>
+          </form>
+          <div id="quiz-choices" class="quiz-choices" hidden></div>
+          <p id="quiz-input-error" class="note error" hidden>看不懂这个答案，请写成小数、分数（如 3/8）或百分数。</p>
+        </div>
+
+        <div id="quiz-feedback" class="quiz-feedback" hidden>
+          <p id="quiz-verdict" class="verdict"></p>
+          <p class="answer-line">答案 <strong id="quiz-correct-answer"></strong> <span id="quiz-your-answer" class="note"></span></p>
+          <p id="quiz-explanation" class="explanation"></p>
+          <p id="quiz-next-due" class="note small"></p>
+          <button id="quiz-next" class="button-primary" type="button">下一题 <kbd>Enter</kbd></button>
+        </div>
+
+        <p class="play-footer">
+          <button id="quiz-quit" class="button-link" type="button">结束本组</button> <kbd>Esc</kbd>
+        </p>
+      </section>
+
+      <section id="quiz-done" class="screen" hidden>
+        <p class="eyebrow">本组完成</p>
+        <div class="final-row">
+          <p class="final">
+            <span id="quiz-done-score" class="final-score">0</span>
+            <span id="quiz-done-unit" class="final-unit">/ 5</span>
+          </p>
+          <div class="final-actions">
+            <button id="quiz-again" class="button-primary" type="button">再来 5 道 <kbd>Enter</kbd></button>
+            <span class="note"><button id="quiz-home-button" class="button-link" type="button">回题库首页</button> <kbd>Esc</kbd></span>
+          </div>
+        </div>
+        <ol id="quiz-done-list" class="done-list"></ol>
+      </section>
+    </div>
+
+    <!-- ================= 做市 ================= -->
+    <div id="view-mm" class="view" hidden>
+
+      <section id="mm-setup" class="screen">
+        <p class="eyebrow">做市游戏</p>
+        <h1>报出买卖价，<br>当心知情交易者。</h1>
+
+        <div class="option-row">
+          <div id="mm-variant" class="segmented" role="group" aria-label="变体">
+            <button type="button" data-value="dice">三颗骰子之和</button>
+            <button type="button" data-value="cards">抽三张牌之和</button>
+          </div>
+        </div>
+
+        <ol class="mm-rules">
+          <li><strong>隐藏变量</strong> <span id="mm-rule-v">V = D₁ + D₂ + D₃，每颗骰子均匀取 1–6。</span></li>
+          <li><strong>共 3 轮</strong> 第 1 轮什么都不揭开就报价；之后每轮先揭开一个再报价，最后一个到结算才揭开。每次报一组价 [b, a]，要求 a − b ≤ w。</li>
+          <li><strong>知情交易者</strong> 知道 V：V &gt; a 就按 a 从你这买 1 手，V &lt; b 就按 b 卖给你 1 手。</li>
+          <li><strong>噪声交易者</strong> 以概率 π 随机买或卖 1 手，不看 V。</li>
+          <li><strong>结算</strong> 最后按 V 结算持仓。PnL 拆成「从噪声交易者赚的价差」和「被知情交易者亏的逆向选择」。</li>
+        </ol>
+
+        <div class="mm-settings">
+          <label>价宽上限 w <input id="mm-width" type="number" min="0.5" max="12" step="0.5" value="4"></label>
+          <label>噪声概率 π <input id="mm-pi" type="number" min="0" max="1" step="0.05" value="0.6"></label>
+          <label class="toggle"><input id="mm-show-fair" type="checkbox"> <span>报价前就显示公允价（练习用）</span></label>
+        </div>
+
+        <div class="actions">
+          <button id="mm-start" class="button-primary" type="button">开始 <kbd>Enter</kbd></button>
+          <span id="mm-settings-error" class="note error" hidden></span>
+        </div>
+
+        <p id="mm-history-line" class="note history-line" hidden></p>
+        <div id="mm-chart-slot"></div>
+      </section>
+
+      <section id="mm-play" class="screen" hidden>
+        <div class="quiz-top">
+          <span id="mm-round-label" class="quiz-progress">第 1 / 3 轮</span>
+          <span id="mm-params" class="chips"></span>
+        </div>
+
+        <div id="mm-board" class="mm-board" aria-live="polite"></div>
+        <p id="mm-theory" class="mm-theory"></p>
+
+        <form id="mm-quote-form" class="mm-quote">
+          <label>买价 b <input id="mm-bid" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label>卖价 a <input id="mm-ask" type="text" inputmode="decimal" autocomplete="off"></label>
+          <button class="button-primary" type="submit">报价 <kbd>Enter</kbd></button>
+        </form>
+        <p id="mm-quote-error" class="note error" hidden></p>
+
+        <div id="mm-round-result" class="mm-round-result" hidden>
+          <ul id="mm-trades" class="trade-list"></ul>
+          <dl id="mm-review" class="review-grid"></dl>
+          <button id="mm-next" class="button-primary" type="button">下一轮 <kbd>Enter</kbd></button>
+        </div>
+
+        <p class="play-footer">
+          <button id="mm-quit" class="button-link" type="button">放弃本局</button> <kbd>Esc</kbd>
+        </p>
+      </section>
+
+      <section id="mm-result" class="screen" hidden>
+        <p class="eyebrow" id="mm-result-eyebrow">结算</p>
+        <div class="final-row">
+          <p class="final">
+            <span id="mm-total" class="final-score">0</span>
+            <span class="final-unit">PnL</span>
+          </p>
+          <div class="final-actions">
+            <button id="mm-again" class="button-primary" type="button">再来一局 <kbd>Enter</kbd></button>
+            <span class="note"><button id="mm-home" class="button-link" type="button">回设置看曲线</button> <kbd>Esc</kbd></span>
+          </div>
+        </div>
+        <div id="mm-board-final" class="mm-board mm-board-small"></div>
+
+        <div class="pnl-split">
+          <div class="pnl-card pnl-noise">
+            <span class="pnl-label">从噪声交易者赚的价差</span>
+            <span id="mm-noise" class="pnl-value">0</span>
+            <span id="mm-noise-sub" class="pnl-sub"></span>
+          </div>
+          <div class="pnl-card pnl-informed">
+            <span class="pnl-label">被知情交易者亏的逆向选择</span>
+            <span id="mm-informed" class="pnl-value">0</span>
+            <span id="mm-informed-sub" class="pnl-sub"></span>
+          </div>
+        </div>
+        <p id="mm-split-note" class="note small"></p>
+
+        <h2>逐轮复盘</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>轮</th><th>公允价 F</th><th>剩余 σ</th><th>你的报价</th><th>中心偏离</th><th>价宽 / σ</th><th>成交</th><th>期望 PnL</th><th>最优报价</th></tr>
+            </thead>
+            <tbody id="mm-rounds-body"></tbody>
+          </table>
+        </div>
+        <p class="note small">「期望 PnL」按当时 V 的条件分布算：噪声部分 π·(a − b)/2，减去知情交易者的 E[(V − a)⁺] + E[(b − V)⁺]。「最优报价」是 0.5 步长网格上期望最高的报价。</p>
+      </section>
+    </div>
+
+    <!-- ================= 统计 ================= -->
+    <div id="view-stats" class="view" hidden>
+      <section class="screen">
+        <p class="eyebrow">统计</p>
+        <h1>练得怎么样</h1>
+
+        <div class="tiles">
+          <div class="tile">
+            <span class="tile-label">连续打卡</span>
+            <span class="tile-main"><span id="st-streak" class="tile-value">0</span><span class="tile-unit">天</span></span>
+            <span id="st-streak-sub" class="tile-sub"></span>
+          </div>
+          <div class="tile">
+            <span class="tile-label">本周练习</span>
+            <span class="tile-main"><span id="st-week" class="tile-value">0</span><span id="st-week-unit" class="tile-unit">分钟</span></span>
+            <span id="st-week-sub" class="tile-sub"></span>
+          </div>
+          <div class="tile">
+            <span class="tile-label">累计</span>
+            <span class="tile-main"><span id="st-days" class="tile-value">0</span><span class="tile-unit">天</span></span>
+            <span id="st-total-sub" class="tile-sub"></span>
+          </div>
+        </div>
+
+        <div class="block">
+          <h2>最近 16 周</h2>
+          <div id="st-calendar" class="calendar" role="img" aria-label="最近 16 周每天的练习时长"></div>
+          <p class="calendar-legend note small">少 <span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span> 多</p>
+        </div>
+
+        <div id="st-charts"></div>
+        <p id="st-empty" class="note" hidden>还没有任何记录。去心算、概率题或做市练一局，这里就会出现曲线。</p>
+
+        <div class="block data-block">
+          <h2>数据</h2>
+          <p class="note small">成绩只存在这个浏览器里（每个网址各一份）。换电脑、换浏览器或清缓存之前，先导出一份 JSON；导入时会和现有记录合并，重复的不会加两次。</p>
+          <div class="actions">
+            <button id="st-export" class="button-primary" type="button">导出 JSON</button>
+            <!-- 真正的文件选择框藏起来，用 label 包着它，点 label 就等于点它 -->
+            <label class="button-secondary">导入 JSON<input id="st-import" type="file" accept=".json,application/json" hidden></label>
+          </div>
+          <p id="st-message" class="note" hidden></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <span>成绩保存在本机浏览器 · 代码在 <a href="https://github.com/Y1zzy6657/qt_trainer">GitHub</a></span>
+  </footer>
+
+  <!-- type="module" 才能在 js 里用 import；模块脚本会等整页 HTML 解析完再执行 -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

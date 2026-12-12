@@ -1,0 +1,6 @@
+{
+  "name": "qt_trainer",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
