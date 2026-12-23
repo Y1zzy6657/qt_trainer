@@ -1,23 +1,37 @@
-# qt_trainer：QT 面试训练器
+# Quant Interview Trainer · 量化面试训练器
 
-**在线使用：<https://y1zzy6657.github.io/qt_trainer/>**
+**Three dice have an expected total of 10.5. One trader knows the actual sum. What bid and ask would you quote?**
 
-一个打开就能练的网页：心算、概率题、做市游戏三个模块，加一个统计面板。纯 HTML / CSS / JavaScript，没有后端，成绩只存在你自己的浏览器里，可以导出 / 导入 JSON。
+[**Play three rounds · 试玩做市**](https://y1zzy6657.github.io/qt_trainer/#mm)　·　[120-second mental math · 心算](https://y1zzy6657.github.io/qt_trainer/#arith)　·　[66 probability questions · 概率题](https://y1zzy6657.github.io/qt_trainer/#quiz)
 
-<!-- 演示 GIF：录好后放到 docs/demo.gif，再把下面这行的注释去掉 -->
-<!-- ![演示](docs/demo.gif) -->
+Practice in your browser without an account. The interface is in Chinese. For the dice game, press **开始** to start, enter your **买价** (bid) and **卖价** (ask), then press **报价** to submit. Keep the spread at four or less with the default settings.
 
-## 每天怎么用
+[![Round two of the dice game. A two is showing, fair value is nine, and the quote is seven bid, eleven ask. Click to play.](docs/demo/round-2.png)](https://y1zzy6657.github.io/qt_trainer/#mm)
 
-- 心算 1 局 + 概率题 5 道，大约 10 分钟；有空再玩几局做市
-- 每周到「统计」看一次曲线
+第一颗骰子开出 **2**，剩下两颗平均合计 **7**。此时公允价从 10.5 降到 9。你会跟着把报价从 8.5 / 12.5 下调到 7 / 11 吗？
 
-### 心算目标（自己填）
+<details>
+<summary><strong>See the opening quote and settlement · 查看首轮报价与最终结算</strong></summary>
 
-| 模式 | 现在 | 目标 | 期限 |
-|---|---|---|---|
-| A · Zetamac（120 秒） | | | |
-| B · Optiver（80 题 8 分钟） | | | |
+In this sample game the dice came up **2, 1, 1**. Trades with noise traders made **+8**. Trades with the informed trader cost **−8**. The game ended flat.
+
+**首轮**　这局开启了公允价提示，三颗骰子都还没揭开。
+
+![Opening quote of 8.5 bid and 12.5 ask before any dice are revealed](docs/demo/round-1.png)
+
+**结算**　最终点数和为 4。两笔噪声交易赚了 8，三笔知情交易亏了 8，合计为 0。
+
+![Settlement showing the three dice, plus eight from noise traders and minus eight from informed trades](docs/demo/settlement.png)
+
+</details>
+
+## Daily practice · 每天怎么练
+
+Try a two-minute arithmetic round, then work through five probability problems. Missed questions return for spaced review. [Stats](https://y1zzy6657.github.io/qt_trainer/#stats) shows your history and lets you export it as JSON.
+
+每天可以先做一轮心算，再练五道概率题。点 Star 方便下次找到这里。成绩只保存在当前浏览器，换设备前请先到「统计」导出 JSON。
+
+**How the game works**　[Game logic](js/mmgame.js) · [Tests](tests/mmgame.test.js) · [Inventory-aware quoting](https://github.com/Y1zzy6657/market-making-sim) · [Order flow and adverse selection](https://github.com/Y1zzy6657/orderflow_ml)
 
 ## 四个模块
 
@@ -141,3 +155,13 @@ docs/SPEC.md          最初的需求文档
 ## 数据
 
 成绩存在浏览器的 localStorage（键 `qt_trainer`），只在当前这个浏览器、这个网址下有效。换电脑、换浏览器或清缓存之前，到「统计」页导出一份 JSON。
+
+<details>
+<summary>个人心算目标表 · Optional practice log</summary>
+
+| 模式 | 现在 | 目标 | 期限 |
+|---|---|---|---|
+| A · Zetamac（120 秒） | | | |
+| B · Optiver（80 题 8 分钟） | | | |
+
+</details>
